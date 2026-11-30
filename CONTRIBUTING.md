@@ -24,11 +24,12 @@
 ## 확인
 
 ```sh
-python3 -m unittest discover -s tests -v     # 임시 프로젝트에 설치해 끝까지 돌린다 (Flutter 불필요)
+python3 -m unittest discover -s tests -v     # 임시 프로젝트에 설치해 끝까지 돌린다 (Flutter · Xcode 불필요)
 bash tests/flutter_fixture.sh                 # 실제 Flutter 앱 fixture (flutter 필요)
+bash tests/ios_fixture.sh                     # 실제 Xcode 앱 fixture (macOS · Xcode · 시뮬레이터 필요)
 ```
 
-PR 의 Template CI(`.github/workflows/test.yml`)가 둘 다 돌린다.
+PR 의 Template CI(`.github/workflows/test.yml`)가 셋 다 돌린다 (iOS fixture 는 macOS 러너).
 
 새 검사 · 패턴은 테스트에 "잡혀야 하는 것" 과 "잡히면 안 되는 것" 을 둘 다 넣는다.
 

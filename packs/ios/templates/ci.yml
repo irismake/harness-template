@@ -1,0 +1,89 @@
+# 하네스 iOS 팩 CI (harness init 이 .github/workflows/ci.yml 로 복사했다 — 프로젝트에 맞게 고쳐도 된다)
+#
+#   Harness  PR: harness verify (구성 검사 + 변경분 코드 규칙) / push · merge queue: 구성 검사
+#   iOS      SwiftFormat --lint · SwiftLint · xcodebuild test · (PR) TDD 증거 — RED 재현 (.xcodeproj 가 생긴 뒤부터 — 없으면 건너뜀)
+#
+# 하네스 업데이트 PR (Dependabot "bump .harness/core" 또는 harness update 커밋) 도 일반 PR 과 똑같이 두 job 을 모두 돈다.
+# checkout 의 submodules: true 가 PR 이 가리키는 **새** 하네스 커밋을 받으므로, 새 하네스 규칙 · 검사로 이 프로젝트를 다시 검증한다.
+# 실패하면 머지하지 않는다 → 프로젝트는 기존 하네스 버전을 계속 쓴다. (자동 머지 설정은 하지 않는다)
+#
+# 브랜치 보호에서 두 job 을 Required status check 로 지정하면 실패한 PR 은 머지할 수 없다.
+# Xcode 버전 고정: 루트에 .xcode-version (예: 26.0.1) 을 두면 그 버전을 고른다. 없으면 러너 기본 Xcode.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    name: Harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+      - name: 하네스 버전
+        run: |
+          echo "하네스 $(cat .harness/core/VERSION 2>/dev/null || echo '개발 중(main)') ($(git -C .harness/core rev-parse --short HEAD))"
+          test -f .harness/core/scripts/harness.py || { echo "::error::.harness/core 가 비어 있다 — 서브모듈 checkout 실패"; exit 1; }
+      - name: harness verify (PR — 구성 검사 + 변경분 코드 규칙)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 .harness/core/scripts/harness.py verify --base "origin/$BASE_REF"
+      - name: 하네스 구성 검사 (push · merge queue)
+        if: github.event_name != 'pull_request'
+        run: python3 .harness/core/scripts/check_rules.py
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # TDD 증거 검사가 변경 전 코드를 쓴다
+          submodules: true
+      - name: 앱 존재 확인
+        id: app
+        run: |
+          if ls -d *.xcodeproj >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; echo ".xcodeproj 가 없어 건너뜀 (설계 · 골격 생성 전)"; fi
+      - name: Xcode 선택 (.xcode-version 이 있으면 그 버전)
+        if: steps.app.outputs.exists == 'true'
+        run: |
+          if [ -f .xcode-version ]; then sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app"; fi
+          xcodebuild -version
+      - name: 린트 도구
+        if: steps.app.outputs.exists == 'true'
+        run: |
+          command -v swiftformat >/dev/null || brew install swiftformat
+          command -v swiftlint >/dev/null || brew install swiftlint
+          swiftformat --version; swiftlint version
+      - name: 포맷 · 린트 (앱 소스 — config.json source_dirs)
+        if: steps.app.outputs.exists == 'true'
+        run: |
+          dirs=$(python3 -c 'import json; print(" ".join(d.rstrip("/") for d in json.load(open(".harness/config.json")).get("source_dirs", [])))')
+          if [ -z "$dirs" ]; then echo "source_dirs 가 비어 있어 건너뜀"; exit 0; fi
+          swiftformat $dirs --lint
+          config=$([ -f .swiftlint.yml ] && echo "--config .swiftlint.yml" || true)
+          swiftlint lint --quiet $config $dirs
+      - name: 테스트
+        if: steps.app.outputs.exists == 'true'
+        run: python3 .harness/core/packs/ios/tools/xctest.py --all
+      - name: TDD 증거 (PR — TDD Guard 가 켜져 있으면 새 테스트가 변경 전 코드에서 실패하는지 재현)
+        if: steps.app.outputs.exists == 'true' && github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 .harness/core/scripts/harness.py tdd ci --base "origin/$BASE_REF"
