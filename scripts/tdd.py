@@ -81,11 +81,13 @@ def shape(text):
     return digest(re.sub(r"\s+", "", text)) if text is not None else None
 
 
-DIRECTIVE_RE = re.compile(r"^\s*(?:import|export|part(?:\s+of)?)\s+['\"].*$", re.M)
+DIRECTIVE_RE = re.compile(r"^\s*(?:(?:import|export|part(?:\s+of)?)\s+['\"].*"  # Dart
+                          r"|(?:@\w+\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?import\s+"
+                          r"(?:(?:struct|class|enum|protocol|func|typealias|var|let)\s+)?[\w.]+\s*(?://.*)?)$", re.M)  # Swift
 
 
 def body(text):
-    """import · export · part 줄과 공백을 뺀 내용의 해시 — 옮긴 공용 타입의 import 경로만 바뀐 테스트를 같은 테스트로 본다."""
+    """import(Dart · Swift) · export · part 줄과 공백을 뺀 내용의 해시 — 옮긴 공용 타입의 import 경로만 바뀐 테스트를 같은 테스트로 본다."""
     return shape(DIRECTIVE_RE.sub("", text)) if text is not None else None
 
 
@@ -360,7 +362,7 @@ def ci(cfg, base):
         try:
             git("worktree", "add", "-q", "--detach", str(wt), base_sha)
             for p in changed:  # 변경 후 테스트 코드(헬퍼 포함)를 변경 전 코드에 얹는다
-                if p.startswith(tuple(cfg.get("test_dirs", []))):
+                if is_test(cfg, p) or p.startswith(tuple(cfg.get("test_dirs", []))):
                     (wt / p).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(ROOT / p, wt / p)
             if prepare:

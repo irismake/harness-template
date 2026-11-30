@@ -3,7 +3,7 @@
 
 원본 (세 곳, 뒤가 앞을 덮는다 — 역할 · 스킬은 이름이 같으면 프로젝트 것이 이긴다)
   .harness/core/{rules,agents,skills}                    코어 (모든 프로젝트 공통)
-  .harness/core/packs/<pack>/{rules,agents,skills}       팩 (예: flutter)
+  .harness/core/packs/<pack>/{rules,agents,skills}       팩 (예: flutter · ios)
   .harness/{rules,agents,skills}                          프로젝트
 
 생성물 (직접 고치지 않는다)

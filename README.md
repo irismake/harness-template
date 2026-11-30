@@ -1,11 +1,11 @@
 # harness-template
 
 **AI 코딩 에이전트(Claude Code · Codex)가 프로젝트 규칙을 지키며 일하게 만드는 하네스**를 여러 프로젝트에서 같이 쓰기 위한 템플릿이다.
-새 Flutter 앱 폴더에 서브모듈로 넣고 `init` 한 번이면, 에이전트에게 "OO 앱을 만들고 싶어" 라고 말하는 순간부터 **설계 → 규칙 생성 → TDD 구현 → 자동 검증** 흐름으로 일한다.
+새 Flutter · iOS 앱 폴더에 서브모듈로 넣고 `init` 한 번이면, 에이전트에게 "OO 앱을 만들고 싶어" 라고 말하는 순간부터 **설계 → 규칙 생성 → TDD 구현 → 자동 검증** 흐름으로 일한다.
 
 - 지원 에이전트: **Claude Code** (규칙 자동 로드 · 훅 · 서브에이전트 · 스킬) · **Codex** (`AGENTS.md` 기반, 같은 원본)
-- 지원 팩: **Flutter** (다른 언어는 `packs/` 에 팩을 추가하면 된다)
-- 필요한 것: `git` · `python3` (3.9+) · Flutter (fvm 도 지원) · 선택: `gh`
+- 지원 팩: **Flutter** · **iOS** (Swift · SwiftUI · Xcode) — 다른 언어는 `packs/` 에 팩을 추가하면 된다
+- 필요한 것: `git` · `python3` (3.9+) · 팩 도구 (Flutter: Flutter · fvm 선택 / iOS: Xcode 16+ · 선택 swiftformat · swiftlint) · 선택: `gh`
 
 ---
 
@@ -98,6 +98,18 @@ claude        # 또는 codex
 ```
 
 에이전트는 `design_done: false` 를 보고 `project-design` 스킬로 설계부터 시작한다 → [4장](#4-설계-단계--project-design).
+
+### iOS 앱 (iOS 팩)
+
+```sh
+git submodule add -b release https://github.com/irismake/harness-template .harness/core
+.harness/core/harness init ios
+```
+
+- 새 앱: 설계(`project-design`)가 끝나면 `packs/ios/tools/new_app.py` 가 **Xcode 를 열지 않고** SwiftUI 앱 골격을 만든다 — `.xcodeproj`(폴더 동기화) · 앱 + 테스트 타깃 · 공유 scheme · 스모크 테스트. 선택지는 [`packs/ios/design/catalog.md`](packs/ios/design/catalog.md) (UI · MVVM/TCA · 계층 · 내비게이션 · URLSession · SwiftData/Keychain · xcconfig 환경 · Swift 5/6 모드 · Swift Testing/XCTest).
+- 기존 앱: 루트에 `.xcodeproj` 가 하나면 init 이 `source_dirs` (`<App>/`) · `test_dirs` (`<App>Tests/` …)를 채운다. 여러 개 · workspace 면 `config.json` 에 직접 쓰고 `ios.project` · `ios.scheme` 을 지정한다.
+- `harness test <App>Tests/…Tests.swift` 는 파일의 스위트(`XCTestCase` · `@Suite`)를 골라 `xcodebuild test -only-testing` 으로 실행하고 xcresult 로 파일별 결과를 남긴다 (시뮬레이터 자동 선택). 폴더 동기화가 아닌 테스트 타깃은 `harness run register-test <파일>` 로 등록한다.
+- CI 템플릿(`ci.yml`)은 `Harness` job(ubuntu) + `iOS` job(macOS — SwiftFormat · SwiftLint · 전체 테스트 · TDD 증거). Xcode 버전은 루트 `.xcode-version` 으로 고정한다.
 
 ---
 
@@ -306,7 +318,16 @@ harness-template/
 │  ├─ skills/project-design/   설계 스킬
 │  ├─ design/catalog.md        설계 선택지 · 추천 · 고른 뒤 만들 규칙 · layers
 │  └─ templates/               ci.yml · analysis_options.yaml
-└─ tests/test_harness.py       템플릿 회귀 테스트
+├─ packs/ios/
+│  ├─ pack.json                명령(test · test_all · register-test) · Secrets xcconfig · 보호 패턴(pbxproj · Info.plist · 업로드 차단) · gitignore
+│  ├─ rules/                   swift.md (*.swift) · testing.md (*Tests/**) · platform.md (*.xcodeproj · xcconfig · Info.plist · .github/**)
+│  ├─ checks.py                print · 로그 속 인증 정보 · 테스트 등록 누락 · SwiftFormat · SwiftLint · TDD 연결
+│  ├─ tools/                   xctest.py (테스트 실행 · xcresult) · new_app.py (앱 골격) · add_test_file.py (테스트 등록)
+│  ├─ skills/project-design/   설계 스킬
+│  ├─ design/catalog.md        설계 선택지 · 추천 · 고른 뒤 만들 규칙 · layers
+│  └─ templates/               ci.yml · .swiftformat · .swiftlint.yml
+├─ tests/test_harness.py       템플릿 회귀 테스트 (+ test_ios_pack.py)
+└─ tests/*_fixture.sh          실제 Flutter · Xcode 앱 fixture
 ```
 
 ### 소유 구분
@@ -376,6 +397,10 @@ harness-template/
 | `sensitive-log` | 로그 호출 문자열 보간에 token · password · secret · authorization · cookie 등 (`${token != null}` 처럼 상태만은 허용) | Flutter 팩 |
 | `config-literal` | (켰을 때) `lib/` 의 상수 선언 밖 `Duration(...)` 리터럴 · 테스트에서 설정 값(timeout · interval · delay …)을 `Duration` 리터럴과 비교하는 `expect` — 코드 · 테스트가 같은 상수를 쓰게 한다 | Flutter 팩 |
 | `dart-format` · `analyze-*` | `dart format` · `dart analyze` (프로젝트 `analysis_options.yaml`) — dart 가 없거나 `pub get` 전이면 건너뜀 | Flutter 팩 (`--lint`) |
+| `logging` · `sensitive-log` | 앱 소스에서 `print` · `debugPrint` · `dump` · `NSLog` / `Logger` 보간에 인증 정보 (`privacy: .private` · `.isEmpty` 같은 상태는 허용) | iOS 팩 |
+| `config-literal` | (켰을 때) 상수 선언 밖 `.seconds(…)` · `timeout = 30` 리터럴 · 테스트에서 설정 값을 리터럴과 비교하는 `#expect` · `XCTAssertEqual` | iOS 팩 |
+| `test-registration` | 폴더 동기화가 아닌 테스트 타깃에 pbxproj 등록 없이 추가한 테스트 파일 (실행되지 않은 채 "통과" 로 보인다) | iOS 팩 |
+| `swiftformat` · `swiftlint-error` | 앱 소스에 SwiftFormat `--lint` · SwiftLint error (프로젝트 설정 파일) — 도구가 없으면 건너뜀 | iOS 팩 (`--lint`) |
 | `tdd` | TDD Guard 대상 파일에 behavior RED → GREEN 기록이 없거나(RED 이후 구현이 바뀌지 않은 GREEN 포함) GREEN 이후 바뀜 (켰을 때만) | 공통 (`scripts/tdd.py`) |
 | `trace` | 요구사항 → 시나리오 → 테스트 연결이 끊김 · 중복 · 정의 없는 ID (켰을 때만) | 공통 (`scripts/traceability.py`) |
 | (프로젝트 ID) | `.harness/checks.py` 에 프로젝트가 추가한 검사 | 프로젝트 |
@@ -446,13 +471,13 @@ Codex 에는 훅이 없으므로 `core.md` 의 "사용자 승인 없이 하지 �
 
 **차단 (deny)**
 
-- 명령: `git reset --hard` · `git clean -f` · 강제 push · 원격 브랜치 삭제 · **보호 브랜치에 직접 push** (`protected_branches`) · `gh pr merge` · `gh workflow run` · `gh release create/…` · `gh secret` · `fastlane` · `firebase deploy` · 서명 키 생성(`keytool -genkey`)
-- 파일: **`.harness/core/**`** (공유 하네스) · `.env*` · 인증서 · 키(`*.p8` · `*.p12` · `*.jks` · `*.keystore` …) · `key.properties` · `env/*.json` (예시 `env/*.example.json` 은 허용) · 서비스 계정 키 · `.git/`
+- 명령: `git reset --hard` · `git clean -f` · 강제 push · 원격 브랜치 삭제 · **보호 브랜치에 직접 push** (`protected_branches`) · `gh pr merge` · `gh workflow run` · `gh release create/…` · `gh secret` · `fastlane` · `firebase deploy` · 서명 키 생성(`keytool -genkey`) · (iOS) `xcrun altool` · `notarytool` 업로드 · 키체인 인증서 변경(`security import` …)
+- 파일: **`.harness/core/**`** (공유 하네스) · `.env*` · 인증서 · 키(`*.p8` · `*.p12` · `*.jks` · `*.keystore` …) · `key.properties` · `env/*.json` (예시 `env/*.example.json` 은 허용) · 서비스 계정 키 · (iOS) `Secrets*.xcconfig` (예시 `*.example.xcconfig` 제외) · `AuthKey_*.p8` · `.git/`
 
 **확인 창 (ask)**
 
-- 명령: `git push` · `gh pr create/edit/close/ready` · `gh api` 쓰기 · `git submodule update --remote` (하네스 업데이트) · `harness tdd skip` (TDD 예외) · `flutter|dart pub add/remove/upgrade` · `flutterfire configure` · 릴리스 빌드
-- 파일: `.github/**` · `.claude/settings*.json` · `.harness/config.json` · `.harness/checks.py` · `.harness/tdd-skip.json` · `fastlane/**` · `pubspec.yaml` · `analysis_options.yaml` · `android/` · `ios/` · `macos/` · 생성 파일(`*.g.dart` · `*.freezed.dart` …)
+- 명령: `git push` · `gh pr create/edit/close/ready` · `gh api` 쓰기 · `git submodule update --remote` (하네스 업데이트) · `harness tdd skip` (TDD 예외) · `flutter|dart pub add/remove/upgrade` · `flutterfire configure` · 릴리스 빌드 · (iOS) `xcodebuild archive` · `-exportArchive` · `swift package update` · `pod install/update` · `agvtool` 버전 변경
+- 파일: `.github/**` · `.claude/settings*.json` · `.harness/config.json` · `.harness/checks.py` · `.harness/tdd-skip.json` · `fastlane/**` · `pubspec.yaml` · `analysis_options.yaml` · `android/` · `ios/` · `macos/` · 생성 파일(`*.g.dart` · `*.freezed.dart` …) · (iOS) `*.pbxproj` · `*.xcscheme` · `Package.swift/resolved` · `Podfile` · `Info.plist` · `*.entitlements` · `*.xcconfig` · `.swiftlint.yml` · `.swiftformat`
 
 "하네스 우회 방지" 항목(설정 · 검사 · 린트 설정)이 확인 창인 이유: 에이전트가 검사에 걸렸을 때 **검사 쪽을 고쳐서** 통과시키는 것을 막기 위해서다.
 
@@ -469,7 +494,7 @@ Codex 에는 훅이 없으므로 `core.md` 의 "사용자 승인 없이 하지 �
 | `verify [--base <ref>]` | 작업 마치기 전 검사 = `check-rules` + `check-code --lint`. 기본 기준은 `origin/<base_branch>` |
 | `check-rules` | 하네스 구성 검사 |
 | `check-code [--base R \| --staged \| --file F] [--lint]` | 변경분 코드 검사 |
-| `test <파일·폴더…>` | 관련 테스트만 (`.fvmrc` 가 있으면 `fvm flutter test`), 결과를 파일별 pass · fail · 컴파일 실패로 요약하고 TDD 기록을 남긴다. 전체는 `--all` |
+| `test <파일·폴더…>` | 관련 테스트만 (Flutter: `.fvmrc` 가 있으면 `fvm flutter test` / iOS: 스위트를 골라 `xcodebuild test -only-testing`, 빌드 실패는 컴파일 실패), 결과를 파일별 pass · fail · 컴파일 실패로 요약하고 TDD 기록을 남긴다. 전체는 `--all` |
 | `tdd status [파일…]` · `tdd skip <파일> --reason …` · `tdd ci --base <ref>` | TDD Guard 상태 · 예외(사용자 승인) · CI 의 RED 재현 |
 | `trace [REQ·TS ID]` | 요구사항 추적 검사 · 한 요구사항 → 시나리오 → 테스트 위치 보기 |
 | `run <이름> [...]` | `commands` 의 명령 — `codegen`(build_runner) · `format` · `analyze` · 프로젝트가 추가한 것 |
@@ -726,7 +751,17 @@ $ .harness/core/harness stats
 ```sh
 python3 -m unittest discover -s tests -v   # 임시 프로젝트에 설치해 끝까지 — Flutter 불필요, 약 20초
 bash tests/flutter_fixture.sh               # 실제 Flutter 앱 fixture — flutter 필요, 1~2분
+bash tests/ios_fixture.sh                   # 실제 Xcode 앱 fixture — macOS · Xcode · 시뮬레이터 필요, 10~15분
 ```
+
+### iOS 팩 검증 기록 (2026-11-27)
+
+| 항목 | 방법 | 결과 |
+|---|---|---|
+| 회귀 테스트 (전체 127개, iOS 25개) | init 폴더 추정 · 링크 · 구성 검사 · 깨끗한 골격 · print/NSLog · 로그 속 토큰(privacy · 상태 허용) · 테스트 print 허용 · Secrets xcconfig(`git add -f`, 예시 제외) · GoogleService-Info 허용 · 폴더 동기화 / 예전 방식 테스트 등록 · 설정 값 리터럴 · Swift import 계층 · 편집 직후 훅 · 실행 전 훅 명령 14종 · 파일 14종 · TDD 연결(is_test · 짝 경로 · 타입 이름 · 스위트 추출 · Swift import 무시) · 함수 선언 print 오탐 없음 · 지역 let 리터럴 · extension 만 있는 파일은 짝 경로로만 연결 · xcresult 표시 이름 스위트 · 헬퍼 파일 결과 없음 · 중첩 블록 있는 동기화 그룹 · `@preconcurrency` · 접근 수준 import · new_app(옵션 · plutil · 덮어쓰기 거부) · 등록 도구 · 변경 전 worktree 등록(prepare) | ✅ (Python 3.9, Xcode 없이) |
+| iOS 팩 fixture (`tests/ios_fixture.sh`) | new_app → init ios → verify 통과 → 위반 검출(`layer` · `logging` · `swiftformat` · `swiftlint-error` · `sensitive-log`) → 원복 후 통과 → `harness test` → TDD Guard 전체 흐름(차단 → 컴파일 RED → 동작 RED → GREEN → 커밋 → 재잠금 → CI RED 재현) → `--all` → 표시 이름 스위트 fail · 헬퍼 결과 없음 → 예전 방식 테스트 타깃(등록 누락 검출 → register-test → RED → GREEN → CI RED 재현 · 변경 전에도 통과하는 테스트 거부) | ✅ Xcode 26.0.1 · iPhone 17 Pro 시뮬레이터 · SwiftFormat 0.60.1 · SwiftLint 0.65.1 (약 13분) |
+| 기존 앱 (꼬붕단 iOS, 사본으로) | 예전 방식 테스트 타깃에 `add_test_file.py` 등록 · 중복 건너뜀 · 폴더 동기화 앱 타깃 건너뜀 | ✅ `xcodebuild -list` 정상 |
+
 
 ### 0.1.0 검증 기록 (2026-11-20)
 

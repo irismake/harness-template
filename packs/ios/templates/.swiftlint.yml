@@ -1,0 +1,56 @@
+# 하네스 iOS 팩 기본 SwiftLint 설정 — project-design 이 프로젝트 루트에 복사한다. 바꿀 때는 사용자 승인 (하네스 우회 방지)
+# 포맷(들여쓰기 · 줄바꿈)은 SwiftFormat 이 맡는다. 여기는 코드 품질 규칙만.
+excluded:
+  - DerivedData
+  - .build
+  - "**/Generated"
+  - "*Tests"              # 테스트는 한글 이름(test_…_이면_…)을 쓰고 린트 대상이 아니다
+
+disabled_rules:
+  - trailing_comma        # SwiftFormat --commas always 와 충돌
+  - opening_brace         # SwiftFormat 이 맡는다
+  - todo
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - fatal_error_message
+  - unowned_variable_capture
+  - private_swiftui_state
+  - redundant_type_annotation
+
+force_cast: error
+force_try: error
+force_unwrapping: warning
+
+line_length:
+  warning: 140
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+
+identifier_name:
+  min_length: 1
+  excluded: [id, x, y, i]
+
+type_body_length:
+  warning: 300
+  error: 500
+
+file_length:
+  warning: 500
+  error: 1000
+
+function_body_length:
+  warning: 60
+  error: 120
+
+custom_rules:
+  no_print:
+    name: "print 금지"
+    regex: '(?<![\w.])(print|debugPrint|dump|NSLog)\('
+    match_kinds: [identifier]
+    message: "OSLog Logger 를 쓴다"
+    severity: error

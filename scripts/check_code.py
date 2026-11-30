@@ -13,7 +13,7 @@
   공통   secret-file (키 · 인증서 · .env 커밋) / secret-value (형식이 확실한 키 · 토큰 값) /
          layer (config.json "layers" — 경로별 금지 import) / tdd (TDD Guard 가 켜져 있으면 RED → GREEN 완료 여부, scripts/tdd.py) /
          trace (요구사항 추적이 켜져 있으면 REQ → 시나리오 → 테스트 연결, scripts/traceability.py)
-  팩     .harness/core/packs/<pack>/checks.py   (예: flutter — print · 로그 속 인증 정보)
+  팩     .harness/core/packs/<pack>/checks.py   (예: flutter · ios — print · 로그 속 인증 정보 · 포맷 · 린트)
   프로젝트 .harness/checks.py (있으면)          (프로젝트 고유 검사 — feedback 스킬이 추가)
 추가된 줄 · 새 파일만 본다. 이미 있던 위반은 세지 않는다.
 판단이 필요한 것(요구사항 충족 · 설계 적합성)은 검사하지 않는다 → reviewer.
