@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync  # noqa: E402
 import tdd  # noqa: E402
 import work  # noqa: E402
+import lib  # noqa: E402
 from lib import CONFIG_PATH, CORE, HARNESS, ROOT, git, load_checks, load_config, pack_dir  # noqa: E402
 
 SCRIPTS = CORE / "scripts"
@@ -106,7 +107,14 @@ def cmd_init(args):
     created = []
     if not CONFIG_PATH.exists():
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(render((TEMPLATES / "config.json").read_text(), values))
+        text = render((TEMPLATES / "config.json").read_text(), values)
+        detected = {}
+        if (pack_dir(pack) / "checks.py").exists():  # 팩이 지금 폴더에서 추정한 값 (예: iOS — .xcodeproj 로 source_dirs · test_dirs)
+            mod = lib._load_module(pack_dir(pack) / "checks.py", "pack_init")
+            detected = mod.init_config(ROOT) if hasattr(mod, "init_config") else {}
+        if detected:
+            text = json.dumps({**json.loads(text), **detected}, ensure_ascii=False, indent=2) + "\n"
+        CONFIG_PATH.write_text(text)
         created.append(".harness/config.json")
     files = {TEMPLATES / src: dst for src, dst in CORE_FILES.items()}
     files.update({pack_dir(pack) / src: dst for src, dst in pack_meta.get("init_files", {}).items()})

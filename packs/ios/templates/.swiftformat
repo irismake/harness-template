@@ -1,0 +1,11 @@
+# 하네스 iOS 팩 기본 SwiftFormat 설정 — project-design 이 프로젝트 루트에 복사한다. 바꿀 때는 사용자 승인 (하네스 우회 방지)
+--swiftversion 6.0
+--indent 2
+--maxwidth 140
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--commas always
+--self remove
+--importgrouping testable-bottom
+--exclude **/Generated,**/*.generated.swift,DerivedData,.build

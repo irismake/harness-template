@@ -3,6 +3,7 @@
 #   unit     회귀 테스트: init · 재실행 · 구성 검사 · sync · Secret · 로그 · 계층 · git 훅 · Claude 훅 · 차단 패턴 ·
 #            서브모듈 수정 감지 · release 브랜치 추적 · 이전 릴리스 → 지금 업그레이드 호환성
 #   flutter  실제 Flutter 앱 fixture: init → flutter create → verify 통과 → 계층 · print · 포맷 · 분석 위반 검출 → harness test
+#   ios      실제 Xcode 앱 fixture: new_app → init ios → verify 통과 → 계층 · print · 포맷 · 린트 위반 검출 → harness test → TDD Guard
 name: Test
 
 on:
@@ -37,7 +38,7 @@ jobs:
             exit 1
           fi
       - name: 문법
-        run: python -m py_compile scripts/*.py scripts/hooks/*.py packs/*/checks.py githooks/commit-msg
+        run: python -m py_compile scripts/*.py scripts/hooks/*.py packs/*/checks.py packs/*/tools/*.py githooks/commit-msg
       - name: 회귀 테스트
         run: python -m unittest discover -s tests -v
 
@@ -53,3 +54,17 @@ jobs:
           cache: true
       - name: Flutter 앱에 설치 · 검사
         run: bash tests/flutter_fixture.sh
+
+  ios:
+    name: iOS pack fixture
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 도구
+        run: |
+          xcodebuild -version
+          command -v swiftformat >/dev/null || brew install swiftformat
+          command -v swiftlint >/dev/null || brew install swiftlint
+      - name: Xcode 앱에 설치 · 검사
+        run: bash tests/ios_fixture.sh
