@@ -116,6 +116,16 @@ class IosCheckCodeTest(unittest.TestCase):
         self.assertNotIn("Leak.swift:12", out, "func print( 선언은 호출이 아니다")
         self.assertNotIn("Leak.swift:13", out)
 
+    def test_swift_directive_lines_are_not_comments(self):
+        # `#Preview` · `#if` 는 Swift 코드다 — 한 줄짜리 #Preview 안의 print 도 잡는다
+        self.p.write("Demo/Row.swift",
+                     'import SwiftUI\nstruct Row: View {\n  var body: some View { Text("a") }\n}\n'
+                     '#Preview { Row().onAppear { print("x") } }\n'
+                     '# print("y") 는 Swift 가 아니지만 # 주석 취급은 유지\n')
+        out = self.out()
+        self.assertIn("[logging] Demo/Row.swift:5", out)
+        self.assertNotIn("Row.swift:6", out)
+
     def test_print_in_tests_is_allowed(self):
         self.p.write("DemoTests/DebugTests.swift", 'import Testing\n@Suite struct DebugTests {\n  @Test func a() { print("x") }\n}\n')
         self.assertNotIn("[logging]", self.out())
