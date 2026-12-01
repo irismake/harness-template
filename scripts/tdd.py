@@ -70,6 +70,15 @@ def is_test(cfg, rel):
     return rel.startswith(tuple(cfg.get("test_dirs", [])))
 
 
+def is_runnable_test(cfg, rel, root=None):
+    """테스트 파일 중 실행 결과를 남기는 것 — 팩의 `has_tests(text)` 가 False 면 헬퍼(Mock · Stub · 픽스처)다.
+    팩 실행기는 헬퍼를 건너뛰어 결과를 남기지 않으므로, 완료 조건이 헬퍼의 통과 기록을 요구하면 영원히 막힌다."""
+    if not is_test(cfg, rel):
+        return False
+    f = impl(cfg, "has_tests")
+    return f(content(rel, root or ROOT) or "") if f else True
+
+
 # ── 파일 · 해시 ───────────────────────────────────────────
 
 def digest(text):

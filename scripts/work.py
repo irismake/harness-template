@@ -229,7 +229,8 @@ def required_tests(cfg, changed):
     for f in changed:
         if not _is_test(cfg, f) and (ROOT / f).is_file() and f.startswith(tuple(cfg.get("source_dirs", []))):
             tests |= set(tdd.linked_tests(cfg, f))
-    return sorted(tests)
+    # 헬퍼(스위트 없는 테스트 폴더 파일)는 실행기가 결과를 남기지 않는다 — 요구하지 않는다
+    return sorted(t for t in tests if tdd.is_runnable_test(cfg, t))
 
 
 def gate(cfg):
