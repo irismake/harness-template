@@ -6,7 +6,7 @@ iOS 팩 검사 — check_code.py 가 불러 쓴다.
   post_edit_match  Claude 편집 직후 훅이 검사할 파일인지
   init_config      harness init 이 새 config.json 에 넣을 값 (루트의 .xcodeproj 로 source_dirs · test_dirs 추정)
 
-  TDD Guard 연결 (scripts/tdd.py): is_test · test_for · import_keys · run_tests (tools/xctest.py)
+  TDD Guard 연결 (scripts/tdd.py): is_test · has_tests · test_for · import_keys · run_tests (tools/xctest.py)
 
 ctx: added {경로: [(줄번호, 내용)]} · new {새 파일} · root · cfg · report(rule, path, line, message, doc) · is_comment(text)
 """
@@ -45,6 +45,12 @@ CONFIG_NAME_RE = re.compile(r"(?i)timeout|interval|delay|debounce|throttle|ttl|e
 
 def is_test(path):
     return xctest.is_test_file(path)
+
+
+def has_tests(text):
+    """XCTestCase · @Suite · @Test 가 없는 테스트 타깃 파일은 헬퍼 — `xctest.run` 이 결과 없이 건너뛴다.
+    표시는 있는데 스위트를 못 찾는 파일은 load_error 로 남으므로 테스트로 본다."""
+    return bool(xctest.TEST_MARK_RE.search(text))
 
 
 def _is_source(ctx, path):

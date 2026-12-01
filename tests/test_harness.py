@@ -601,6 +601,18 @@ def prepare(root):
 
 CHAT = "lib/features/chat/domain/chat.dart"
 CHAT_TEST = "test/features/chat/domain/chat_test.dart"
+HELPER = "test/helpers/fake_chat.dart"
+
+# 테스트 폴더의 모든 .dart 를 테스트 파일로 보고(iOS 팩처럼), EXPECT 가 없으면 헬퍼로 본다.
+HELPER_AWARE_CHECKS = """
+
+def is_test(path):
+    return path.startswith("test/") and path.endswith(".dart")
+
+
+def has_tests(text):
+    return "EXPECT" in text
+"""
 PAY = "lib/features/pay/domain/pay.dart"
 
 
@@ -1144,6 +1156,34 @@ class WorkTest(unittest.TestCase):
         self.run_cmd("verify")
         self.run_cmd("test", CHAT_TEST)
         self.assertIn("리뷰(r1) 시작 뒤 소스가 바뀌었다", self.work("gate").stdout)
+
+    def test_gate_does_not_require_helper_without_tests(self):
+        """실행기가 결과를 남기지 않는 헬퍼(has_tests False)는 통과 기록을 요구하지 않는다 — 요구하면 push 가 영원히 막힌다"""
+        self.p.write(".harness/checks.py", FAKE_RUNNER + HELPER_AWARE_CHECKS)
+        self.spawn("planner")
+        self.write_feature()
+        self.p.write(HELPER, "class FakeChat {}\n")
+        self.spawn("reviewer")
+        (self.p.root / self.state()["rounds"][-1]["path"]).write_text(PASS_REPORT)
+        self.run_cmd("verify")
+        self.run_cmd("test", CHAT_TEST)
+        r = self.work("gate")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_gate_still_requires_test_file_with_tests(self):
+        """테스트 표시가 있는 파일은 헬퍼 폴더에 있어도 테스트 — 통과 기록을 요구한다"""
+        self.p.write(".harness/checks.py", FAKE_RUNNER + HELPER_AWARE_CHECKS)
+        self.spawn("planner")
+        self.write_feature()
+        self.p.write(HELPER, f"// EXPECT {CHAT} send\n")
+        self.spawn("reviewer")
+        (self.p.root / self.state()["rounds"][-1]["path"]).write_text(PASS_REPORT)
+        self.run_cmd("verify")
+        self.run_cmd("test", CHAT_TEST)
+        self.assertIn(f"통과한 테스트 실행 기록이 없다: {HELPER}", self.work("gate").stdout)
+        self.run_cmd("test", HELPER)
+        r = self.work("gate")
+        self.assertEqual(r.returncode, 0, r.stdout)
 
     def pass_reviewed_feature(self):
         """L 작업: 리뷰 PASS · verify · 관련 테스트까지 통과한 상태"""
