@@ -62,7 +62,9 @@ class Context:
 
     @staticmethod
     def is_comment(text):
-        return text.strip().startswith(("//", "/*", "*", "#", "///"))
+        t = text.strip()
+        # `#` 뒤에 글자가 바로 오면 Swift 지시문 · 매크로(`#Preview` · `#if` · `#expect`)라 코드다
+        return t.startswith(("//", "/*", "*")) or bool(re.match(r"#(?![A-Za-z_])", t))
 
 
 def parse_added(diff):

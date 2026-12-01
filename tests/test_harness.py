@@ -1523,6 +1523,16 @@ class DuplicateRuleTest(unittest.TestCase):
     def test_fresh_project_has_no_false_positive(self):
         self.assertEqual(self.p.harness("check-rules", check=False).returncode, 0)
 
+    def test_same_paths_in_frontmatter_is_not_duplicate(self):
+        # 대상 경로가 겹치는 규칙은 흔하다 (아키텍처 · 동시성이 같은 ViewModel 을 본다) — frontmatter 는 문장이 아니다
+        paths = '---\ndescription: {}\npaths:\n  - "lib/features/**/view_models/*_view_model.dart"\n---\n# {}\n'
+        self.p.write("lib/features/home/view_models/home_view_model.dart", "class HomeViewModel {}\n")
+        self.p.write(".harness/rules/arch.md", paths.format("아키텍처", "아키텍처") + "- 화면 상태는 ViewModel 하나가 소유한다.\n")
+        self.p.write(".harness/rules/conc.md", paths.format("동시성", "동시성") + "- 비동기 작업은 취소 가능하게 만든다.\n")
+        self.p.harness("sync")
+        r = self.p.harness("check-rules", check=False)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
 
 FAKE_GH = """#!/usr/bin/env python3
 import json, sys, pathlib
