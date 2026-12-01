@@ -25,6 +25,7 @@ from lib import CONFIG_PATH, CORE, HARNESS, ROOT, front_matter, git, glob_regex,
 
 FORBIDDEN_COPIES = [".codex/rules", ".cursor", ".cursorrules", "CURSOR.md"]
 MIN_DUP_LEN = 25
+FRONT_RE = re.compile(r"\A---\n.*?\n---\n", re.S)
 
 
 def _norm(line):
@@ -47,6 +48,8 @@ def duplicate_rules(cfg):
     seen = {}
     for label, path, owned in sources:
         text = sync.BLOCK_RE.sub("", path.read_text())
+        # frontmatter(description · paths)는 문장이 아니다 — 대상 경로가 겹치는 규칙은 정상. 줄 번호는 유지한다
+        text = FRONT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
         for no, line in enumerate(text.splitlines(), 1):
             n = _norm(line)
             if n and n not in shipped:
