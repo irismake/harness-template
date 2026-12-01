@@ -611,7 +611,7 @@ def lint(ctx, paths):        # 선택 — --lint 일 때
 
 ```
 하네스 변경 PR (제목 = Conventional Commit, Template CI 가 형식 검사)
-  ↓ Template CI (test.yml)            회귀 테스트 · Flutter 앱 fixture · 이전 릴리스 → 지금 업그레이드   ← Required check
+  ↓ Template CI (test.yml)            회귀 테스트 · 이전 릴리스 → 지금 업그레이드 · 영향받는 팩 fixture(Flutter · iOS)   ← Required check
 Squash 머지 → main
   ↓ main push 의 Template CI 재실행
   ↓ 성공하면 자동 릴리스 (release.yml · scripts/release.py)

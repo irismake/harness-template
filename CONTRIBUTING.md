@@ -29,7 +29,7 @@ bash tests/flutter_fixture.sh                 # 실제 Flutter 앱 fixture (flut
 bash tests/ios_fixture.sh                     # 실제 Xcode 앱 fixture (macOS · Xcode · 시뮬레이터 필요)
 ```
 
-PR 의 Template CI(`.github/workflows/test.yml`)가 셋 다 돌린다 (iOS fixture 는 macOS 러너).
+PR 의 Template CI(`.github/workflows/test.yml`)가 돌린다. 회귀 테스트는 항상, 팩 fixture 는 그 팩에 영향이 있을 때만 — `packs/flutter/**` 만 바꾸면 Flutter, `packs/ios/**` · iOS 테스트만 바꾸면 iOS, 코어 · 공용 테스트 · 워크플로를 바꾸면 둘 다, 루트 문서만 바꾸면 둘 다 건너뛴다 (iOS fixture 는 macOS 러너, 20분 이상).
 
 새 검사 · 패턴은 테스트에 "잡혀야 하는 것" 과 "잡히면 안 되는 것" 을 둘 다 넣는다.
 
