@@ -471,12 +471,12 @@ Codex 에는 훅이 없으므로 `core.md` 의 "사용자 승인 없이 하지 �
 
 **차단 (deny)**
 
-- 명령: `git reset --hard` · `git clean -f` · 강제 push · 원격 브랜치 삭제 · **보호 브랜치에 직접 push** (`protected_branches`) · `gh pr merge` · `gh workflow run` · `gh release create/…` · `gh secret` · `fastlane` · `firebase deploy` · 서명 키 생성(`keytool -genkey`) · (iOS) `xcrun altool` · `notarytool` 업로드 · 키체인 인증서 변경(`security import` …)
+- 명령: `git reset --hard` · `git clean -f` · 강제 push (`git.force_push: "ask"` 면 아래 예외) · 원격 브랜치 삭제 · **보호 브랜치에 직접 push** (`protected_branches`) · `gh pr merge` · `gh workflow run` · `gh release create/…` · `gh secret` · `fastlane` · `firebase deploy` · 서명 키 생성(`keytool -genkey`) · (iOS) `xcrun altool` · `notarytool` 업로드 · 키체인 인증서 변경(`security import` …)
 - 파일: **`.harness/core/**`** (공유 하네스) · `.env*` · 인증서 · 키(`*.p8` · `*.p12` · `*.jks` · `*.keystore` …) · `key.properties` · `env/*.json` (예시 `env/*.example.json` 은 허용) · 서비스 계정 키 · (iOS) `Secrets*.xcconfig` (예시 `*.example.xcconfig` 제외) · `AuthKey_*.p8` · `.git/`
 
 **확인 창 (ask)**
 
-- 명령: `git push` · `gh pr create/edit/close/ready` · `gh api` 쓰기 · `git submodule update --remote` (하네스 업데이트) · `harness tdd skip` (TDD 예외) · `flutter|dart pub add/remove/upgrade` · `flutterfire configure` · 릴리스 빌드 · (iOS) `xcodebuild archive` · `-exportArchive` · `swift package update` · `pod install/update` · `agvtool` 버전 변경
+- 명령: `git push` · (`git.force_push: "ask"` 일 때) `git push --force-with-lease <remote> <보호 브랜치가 아닌 브랜치>` — `--force` · `-f` · `+ref` · 브랜치 생략은 계속 차단 · `gh pr create/edit/close/ready` · `gh api` 쓰기 · `git submodule update --remote` (하네스 업데이트) · `harness tdd skip` (TDD 예외) · `flutter|dart pub add/remove/upgrade` · `flutterfire configure` · 릴리스 빌드 · (iOS) `xcodebuild archive` · `-exportArchive` · `swift package update` · `pod install/update` · `agvtool` 버전 변경
 - 파일: `.github/**` · `.claude/settings*.json` · `.harness/config.json` · `.harness/checks.py` · `.harness/tdd-skip.json` · `fastlane/**` · `pubspec.yaml` · `analysis_options.yaml` · `android/` · `ios/` · `macos/` · 생성 파일(`*.g.dart` · `*.freezed.dart` …) · (iOS) `*.pbxproj` · `*.xcscheme` · `Package.swift/resolved` · `Podfile` · `Info.plist` · `*.entitlements` · `*.xcconfig` · `.swiftlint.yml` · `.swiftformat`
 
 "하네스 우회 방지" 항목(설정 · 검사 · 린트 설정)이 확인 창인 이유: 에이전트가 검사에 걸렸을 때 **검사 쪽을 고쳐서** 통과시키는 것을 막기 위해서다.
@@ -529,6 +529,7 @@ Codex 에는 훅이 없으므로 `core.md` 의 "사용자 승인 없이 하지 �
 | `layers` | `[]` | `{"files": glob, "forbid": [문자열…], "message", "rule"}` — 경로별 금지 import |
 | `secret_files` · `secret_value_allow` | 코어 + 팩 | 커밋 금지 파일 패턴 · 키 값 검사 제외 파일 |
 | `guard` | 켬 | `{"enabled": false}` 로 Mutation Guard 끄기 |
+| `git` | `{"force_push": "deny"}` | `"ask"` 면 rebase 한 PR 브랜치 갱신(`--force-with-lease` + 브랜치 명시)만 확인 창으로 허용 |
 | `promotion` | 없음 | 승격 경로, 예: `[["dev","staging"],["staging","main"]]` (`pr check-promotion`) |
 | `protected` | 코어 + 팩 | `bash_deny` · `bash_ask` · `file_deny` · `file_ask` (`[정규식, 이유]`) · `file_allow` (정규식) |
 
