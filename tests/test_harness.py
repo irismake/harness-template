@@ -291,6 +291,9 @@ class PreToolTest(unittest.TestCase):
         for command, expected in cases.items():
             self.assertEqual(self.bash(command), expected, command)
 
+    def test_force_with_lease_is_denied_by_default(self):
+        self.assertEqual(self.bash("git push --force-with-lease origin feat/a"), "deny")
+
     def test_files(self):
         cases = {
             ".harness/core/rules/core.md": "deny",
@@ -1068,6 +1071,45 @@ class TraceabilityTest(unittest.TestCase):
 
 AGENT_ENV = {**ENV, "HARNESS_AGENT": "1"}
 PASS_REPORT = "판정: PASS\n등급: BLOCKER 0 · MAJOR 0 · MINOR 1 · 미검증(필수) 0\n검사: verify PASS · test PASS (1개)\n"
+
+
+class ForcePushAskTest(unittest.TestCase):
+    """`git.force_push: "ask"` — rebase 한 PR 브랜치 갱신(--force-with-lease + 브랜치 명시)만 사용자에게 묻고,
+    나머지 강제 push · 보호 브랜치 · 함께 실행되는 금지 명령은 그대로 막는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = Project()
+        cls.p.harness("init", "flutter")
+        path = cls.p.root / ".harness/config.json"
+        cfg = json.loads(path.read_text())
+        cfg["git"] = {"force_push": "ask"}
+        path.write_text(json.dumps(cfg))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.p.tmp.cleanup()
+
+    def bash(self, command):
+        return self.p.decision({"tool_name": "Bash", "tool_input": {"command": command}})
+
+    def test_force_push(self):
+        cases = {
+            "git push --force-with-lease origin feat/a": "ask",
+            "git push --force-with-lease=feat/a:abc123 origin feat/a": "ask",
+            "git rebase origin/dev && git push --force-with-lease origin feat/a": "ask",
+            "git push --force origin feat/a": "deny",
+            "git push -f origin feat/a": "deny",
+            "git push --force-with-lease -f origin feat/a": "deny",
+            "git push --force-with-lease origin +feat/a": "deny",
+            "git push --force-with-lease": "deny",
+            "git push --force-with-lease origin": "deny",
+            "git push --force-with-lease origin main": "deny",
+            "git push --force-with-lease origin feat/a; git reset --hard HEAD~1": "deny",
+            "git push -u origin feat/a": "ask",
+        }
+        for command, expected in cases.items():
+            self.assertEqual(self.bash(command), expected, command)
 
 
 class WorkTest(unittest.TestCase):
