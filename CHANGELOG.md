@@ -2,6 +2,12 @@
 
 프로젝트는 `.harness/core/harness update` · Dependabot 업데이트 PR 로 받을 때 이 파일의 변경을 본다. 자동 릴리스가 커밋 제목으로 만든다.
 
+## 0.7.0 — 2026-12-07
+
+### 기능
+
+- feat: 강제 push 를 확인 창으로 허용하는 옵션 (config git.force_push: "ask") (#15)
+
 ## 0.6.2 — 2026-12-01
 
 ### 수정
