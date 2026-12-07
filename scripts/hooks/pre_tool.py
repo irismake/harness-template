@@ -20,7 +20,7 @@ import events  # noqa: E402
 import guard  # noqa: E402
 import tdd  # noqa: E402
 import work  # noqa: E402
-from lib import LOCAL_DIRS, ROOT, load_config  # noqa: E402
+from lib import FORCE_PUSH_PATTERN, LOCAL_DIRS, ROOT, load_config  # noqa: E402
 
 WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 AGENT_TOOLS = {"Agent", "Task"}
@@ -35,6 +35,31 @@ def decide(decision, reason):
         "permissionDecisionReason": f"[하네스] {reason}",
     }}, ensure_ascii=False))
     sys.exit(0)
+
+
+def lease_push_branches(command):
+    """`--force-with-lease` 만 쓴 push 의 대상 브랜치 목록.
+    push 가 아니거나 lease 가 없으면 None, 다른 강제 방법(--force · -f · +ref)이 섞이면 None,
+    브랜치를 적지 않았으면 빈 목록 (현재 브랜치가 어디로 가는지 명령만으로 알 수 없다)."""
+    branches = None
+    for segment in re.split(r"[;&|]+", command):
+        try:
+            tokens = shlex.split(segment)
+        except ValueError:
+            tokens = segment.split()
+        if "push" not in tokens or "git" not in tokens:
+            continue
+        rest = tokens[tokens.index("push") + 1:]
+        flags = [t for t in rest if t.startswith("-")]
+        if not any(f == "--force-with-lease" or f.startswith("--force-with-lease=") for f in flags):
+            continue
+        if any(f == "--force" or (not f.startswith("--") and "f" in f[1:]) for f in flags):
+            return None
+        refs = [t for t in rest if not t.startswith("-")][1:]  # 첫 인자는 remote
+        if any(ref.startswith("+") for ref in refs):
+            return None
+        branches = (branches or []) + [ref.split(":")[-1].removeprefix("refs/heads/") for ref in refs]
+    return branches
 
 
 def pushes_protected_branch(command, protected):
@@ -83,9 +108,17 @@ def main():
         protected = set(cfg.get("protected_branches", []))
         if pushes_protected_branch(command, protected):
             decide("deny", f"보호 브랜치({' · '.join(sorted(protected))})에 직접 push 하지 않는다 — PR 로만")
+        # git.force_push: "ask" — rebase 한 PR 브랜치 갱신(--force-with-lease + 브랜치 명시)만 강제 push 차단에서 빼고 묻는다.
+        lease_branches = lease_push_branches(command) if cfg.get("git", {}).get("force_push") == "ask" else None
+        if lease_branches == []:
+            decide("deny", "강제 push 는 대상 브랜치를 적는다 — git push --force-with-lease origin <브랜치>")
         for pattern, reason in rules.get("bash_deny", []):
+            if lease_branches and pattern == FORCE_PUSH_PATTERN:
+                continue
             if re.search(pattern, command):
                 decide("deny", reason)
+        if lease_branches:
+            decide("ask", f"강제 push(--force-with-lease) {' · '.join(lease_branches)} — rebase 한 PR 브랜치 갱신인지 확인")
         for pattern, reason in rules.get("bash_ask", []):
             if re.search(pattern, command):
                 decide("ask", reason)

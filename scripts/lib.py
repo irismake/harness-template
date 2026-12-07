@@ -42,6 +42,10 @@ def is_local(path):
     """하네스 로컬 파일 · 파이썬 캐시 — 상태 비교 · 해시 · 변경 목록에서 뺀다"""
     return path.startswith(LOCAL_DIRS) or path.startswith(".harness/core") or "__pycache__/" in path or path.endswith(".pyc")
 
+# 강제 push 차단 규칙. `git.force_push: "ask"` 일 때 pre_tool 훅이 이 규칙만 --force-with-lease 경우에 건너뛴다.
+FORCE_PUSH_PATTERN = r"\bgit\s+push\b[^;&|]*(\s--force\b|\s--force-with-lease\b|\s-[a-zA-Z]*f\b|\s\+\S)"
+FORCE_PUSH_REASON = "강제 push 금지"
+
 # 모든 팩 · 프로젝트에 공통인 기본값. 팩(pack.json) → 프로젝트(config.json) 순서로 덮어쓴다.
 # 리스트는 이어 붙이고(중복 제거), 값은 덮어쓴다.
 DEFAULTS = {
@@ -63,6 +67,9 @@ DEFAULTS = {
     "guard": {"enabled": True},
     # 요구사항 추적 (scripts/traceability.py) — 기본 꺼짐. REQ → 시나리오 → 테스트 연결을 문서 · 코드에서 검사
     "trace": {"enabled": False},
+    # 강제 push — 기본 "deny". "ask" 면 `--force-with-lease` + 보호 브랜치가 아닌 브랜치를 적은 push 만 사용자에게 묻는다
+    # (rebase 한 PR 브랜치 갱신용). --force · -f · +ref · 브랜치 생략은 "ask" 여도 막는다 (scripts/hooks/pre_tool.py)
+    "git": {"force_push": "deny"},
     "secret_files": [
         r"\.(p8|p12|pem|key|cer|mobileprovision|jks|keystore)$",
         r"(^|/)\.env(\.[\w.-]+)?$",
@@ -72,7 +79,7 @@ DEFAULTS = {
         "bash_deny": [
             [r"\bgit\s+reset\b[^;&|]*--hard\b", "git reset --hard 는 커밋 안 된 작업을 지운다"],
             [r"\bgit\s+clean\b[^;&|]*\s-[a-zA-Z]*f", "git clean -f 는 추적 안 된 파일을 지운다"],
-            [r"\bgit\s+push\b[^;&|]*(\s--force\b|\s--force-with-lease\b|\s-[a-zA-Z]*f\b|\s\+\S)", "강제 push 금지"],
+            [FORCE_PUSH_PATTERN, FORCE_PUSH_REASON],
             [r"\bgit\s+push\b[^;&|]*(\s--delete\b|\s-d\b|\s:\S)", "원격 브랜치 삭제 금지"],
             [r"\bgh\s+pr\s+merge\b", "머지는 사용자가 한다"],
             [r"\bgh\s+workflow\s+run\b", "워크플로 수동 실행(배포)은 사용자가 한다"],
