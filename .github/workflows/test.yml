@@ -8,7 +8,7 @@
 # 팩 fixture 는 그 팩에 영향이 있는 변경에서만 돈다 (changes job). unit 은 항상 돈다.
 #   flutter 만 돈다: packs/flutter/** · tests/flutter_fixture.sh
 #   ios 만 돈다:     packs/ios/** · tests/ios_fixture.sh · tests/test_ios_pack.py
-#   둘 다 안 돈다:   루트 문서 (README.md · CONTRIBUTING.md · CHANGELOG.md · LICENSE)
+#   둘 다 안 돈다:   루트 문서 (README.md · CONTRIBUTING.md · CHANGELOG.md · LICENSE) · node 팩 (packs/node/** · tests/test_node_pack.py — unit 이 검사)
 #   둘 다 돈다:      그 밖의 모든 파일 — 코어(scripts · githooks · templates · rules · skills · agents · harness) · 공용 테스트 · 워크플로
 #   변경 목록을 못 구하면(PR · main push 가 아닌 호출, 첫 push 등) 둘 다 돈다.
 # 건너뛴 job 은 GitHub 이 성공으로 처리한다 — Required check · 자동 릴리스가 막히지 않는다.
@@ -64,6 +64,7 @@ jobs:
             case "$f" in
               packs/flutter/*|tests/flutter_fixture.sh) flutter=true ;;
               packs/ios/*|tests/ios_fixture.sh|tests/test_ios_pack.py) ios=true ;;
+              packs/node/*|tests/test_node_pack.py) ;;   # node 팩은 unit(회귀 테스트)이 검사한다
               README.md|CONTRIBUTING.md|CHANGELOG.md|LICENSE) ;;
               *) flutter=true; ios=true ;;
             esac

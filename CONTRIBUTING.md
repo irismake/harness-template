@@ -27,6 +27,7 @@
 python3 -m unittest discover -s tests -v     # 임시 프로젝트에 설치해 끝까지 돌린다 (Flutter · Xcode 불필요)
 bash tests/flutter_fixture.sh                 # 실제 Flutter 앱 fixture (flutter 필요)
 bash tests/ios_fixture.sh                     # 실제 Xcode 앱 fixture (macOS · Xcode · 시뮬레이터 필요)
+# Node 팩은 회귀 테스트(tests/test_node_pack.py)에 들어 있다 — node 가 있으면 node:test 실행까지 확인한다
 ```
 
 PR 의 Template CI(`.github/workflows/test.yml`)가 돌린다. 회귀 테스트는 항상, 팩 fixture 는 그 팩에 영향이 있을 때만 — `packs/flutter/**` 만 바꾸면 Flutter, `packs/ios/**` · iOS 테스트만 바꾸면 iOS, 코어 · 공용 테스트 · 워크플로를 바꾸면 둘 다, 루트 문서만 바꾸면 둘 다 건너뛴다 (iOS fixture 는 macOS 러너, 20분 이상).

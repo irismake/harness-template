@@ -1,0 +1,116 @@
+{
+  "name": "node",
+  "source_dirs": [
+    "src/"
+  ],
+  "test_dirs": [
+    "test/",
+    "tests/"
+  ],
+  "commands": {
+    "test": "{test} {target}",
+    "test_all": "{test}",
+    "typecheck": "{npx} tsc --noEmit",
+    "lint": "{npx} eslint {target}",
+    "format": "{npx} prettier --write {target}"
+  },
+  "risk_areas": [
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "bun.lockb",
+    "Dockerfile",
+    "docker-compose*.yml",
+    "**/migrations/**",
+    "**/*.sql"
+  ],
+  "secret_files": [
+    "(^|/)\\.npmrc$",
+    "(^|/)service-account[^/]*\\.json$",
+    "(^|/)firebase-adminsdk[^/]*\\.json$"
+  ],
+  "secret_value_allow": [],
+  "protected": {
+    "bash_ask": [
+      [
+        "(^|[;&|(]\\s*)(npm|pnpm|yarn|bun)\\s+(install|i|add|remove|rm|uninstall|un|update|up|upgrade)\\s+(?![&|;])\\S",
+        "패키지 추가 · 삭제 · 업그레이드는 사용자 확인 필요"
+      ],
+      [
+        "(^|[;&|(]\\s*)npx\\s+(npm-check-updates|ncu)\\b[^;&|]*\\s-u\\b",
+        "의존성 일괄 업그레이드는 사용자 확인 필요"
+      ],
+      [
+        "(^|[;&|(]\\s*)(npx\\s+|pnpm\\s+(exec\\s+|dlx\\s+)?)?(prisma\\s+migrate\\s+(deploy|reset)|supabase\\s+db\\s+(push|reset)|drizzle-kit\\s+(push|migrate))\\b",
+        "DB 스키마를 실제 DB 에 적용 · 초기화하는 명령은 사용자 확인 필요"
+      ]
+    ],
+    "bash_deny": [
+      [
+        "(^|[;&|(]\\s*)(npm|pnpm|yarn)\\s+publish\\b",
+        "패키지 배포는 사용자가 한다"
+      ],
+      [
+        "(^|[;&|(]\\s*)(npx\\s+)?(vercel|railway|fly|flyctl|netlify|heroku)\\s+(deploy|up)\\b|(^|[;&|(]\\s*)(npx\\s+)?vercel\\b[^;&|]*\\s--prod\\b",
+        "배포는 사용자 또는 CD 가 한다"
+      ],
+      [
+        "(^|[;&|(]\\s*)(npx\\s+)?(railway|vercel)\\s+(variables|env)\\s+(set|add|rm|remove|delete)\\b",
+        "운영 환경변수 변경은 사용자가 한다"
+      ]
+    ],
+    "file_deny": [
+      [
+        "(^|/)\\.npmrc$",
+        "레지스트리 토큰이 들어갈 수 있는 .npmrc 는 고치지 않는다"
+      ],
+      [
+        "(^|/)(service-account|firebase-adminsdk)[^/]*\\.json$",
+        "서비스 계정 키는 다루지 않는다"
+      ]
+    ],
+    "file_ask": [
+      [
+        "(^|/)package\\.json$",
+        "의존성 · 스크립트 변경은 사용자 확인 필요"
+      ],
+      [
+        "(^|/)(package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock|bun\\.lockb)$",
+        "lock 파일은 직접 고치지 않는다 — 패키지 매니저로 바꾼다"
+      ],
+      [
+        "(^|/)tsconfig[^/]*\\.json$",
+        "TypeScript 설정 변경은 사용자 확인 필요 (하네스 우회 방지)"
+      ],
+      [
+        "(^|/)(\\.eslintrc[^/]*|eslint\\.config\\.[cm]?[jt]s|\\.prettierrc[^/]*|prettier\\.config\\.[cm]?[jt]s|biome\\.jsonc?)$",
+        "린트 · 포맷 설정 변경은 사용자 확인 필요 (하네스 우회 방지)"
+      ],
+      [
+        "(^|/)Dockerfile[^/]*$|(^|/)docker-compose[^/]*\\.ya?ml$",
+        "배포 이미지 · 실행 환경 변경은 사용자 확인 필요"
+      ]
+    ]
+  },
+  "init_files": {
+    "templates/ci.yml": ".github/workflows/ci.yml"
+  },
+  "gitignore": [
+    "node_modules/",
+    "dist/",
+    "coverage/",
+    "*.tsbuildinfo",
+    ".DS_Store",
+    ".env",
+    ".env.*",
+    "!.env.example"
+  ],
+  "tdd": {
+    "exclude": [
+      "**/*.d.ts",
+      "**/*.generated.*",
+      "**/__generated__/**"
+    ]
+  }
+}
