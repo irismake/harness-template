@@ -4,8 +4,8 @@
 새 Flutter · iOS 앱 폴더에 서브모듈로 넣고 `init` 한 번이면, 에이전트에게 "OO 앱을 만들고 싶어" 라고 말하는 순간부터 **설계 → 규칙 생성 → TDD 구현 → 자동 검증** 흐름으로 일한다.
 
 - 지원 에이전트: **Claude Code** (규칙 자동 로드 · 훅 · 서브에이전트 · 스킬) · **Codex** (`AGENTS.md` 기반, 같은 원본)
-- 지원 팩: **Flutter** · **iOS** (Swift · SwiftUI · Xcode) — 다른 언어는 `packs/` 에 팩을 추가하면 된다
-- 필요한 것: `git` · `python3` (3.9+) · 팩 도구 (Flutter: Flutter · fvm 선택 / iOS: Xcode 16+ · 선택 swiftformat · swiftlint) · 선택: `gh`
+- 지원 팩: **Flutter** · **iOS** (Swift · SwiftUI · Xcode) · **Node** (TypeScript · JavaScript 서버 · 웹) — 다른 언어는 `packs/` 에 팩을 추가하면 된다
+- 필요한 것: `git` · `python3` (3.9+) · 팩 도구 (Flutter: Flutter · fvm 선택 / iOS: Xcode 16+ · 선택 swiftformat · swiftlint / Node: Node · npm·pnpm·yarn) · 선택: `gh`
 
 ---
 
@@ -110,6 +110,18 @@ git submodule add -b release https://github.com/irismake/harness-template .harne
 - 기존 앱: 루트에 `.xcodeproj` 가 하나면 init 이 `source_dirs` (`<App>/`) · `test_dirs` (`<App>Tests/` …)를 채운다. 여러 개 · workspace 면 `config.json` 에 직접 쓰고 `ios.project` · `ios.scheme` 을 지정한다.
 - `harness test <App>Tests/…Tests.swift` 는 파일의 스위트(`XCTestCase` · `@Suite`)를 골라 `xcodebuild test -only-testing` 으로 실행하고 xcresult 로 파일별 결과를 남긴다 (시뮬레이터 자동 선택). 폴더 동기화가 아닌 테스트 타깃은 `harness run register-test <파일>` 로 등록한다.
 - CI 템플릿(`ci.yml`)은 `Harness` job(ubuntu) + `iOS` job(macOS — SwiftFormat · SwiftLint · 전체 테스트 · TDD 증거). Xcode 버전은 루트 `.xcode-version` 으로 고정한다.
+
+### Node · TypeScript 프로젝트 (Node 팩)
+
+```sh
+git submodule add -b release https://github.com/irismake/harness-template .harness/core
+.harness/core/harness init node
+```
+
+- 기존 프로젝트: `src/` · `test/` · `tests/` 가 있으면 init 이 `source_dirs` · `test_dirs` 를 채운다. 루트의 진입 파일(예: `server.ts`)도 검사하려면 `source_dirs` 에 더한다.
+- 검사: `console.log` · `debug` · `info` 남김(`logging` — `warn` · `error` 는 허용, `node.console: "allow"` 로 끔) · 로그 속 토큰 · 헤더(`sensitive-log`) · 바뀐 파일의 `tsc --noEmit` 오류 · 프로젝트에 설정이 있으면 prettier · eslint (`node_modules/.bin` 의 도구를 쓴다 — 설치 전이면 건너뜀).
+- `harness test <파일 · 폴더>` 는 `package.json` 의 테스트 도구(vitest · jest · 없으면 node:test, `tsx` 가 있으면 `--import tsx`)로 실행하고 파일별 결과를 남긴다. 패키지 매니저는 lock 파일로 고른다.
+- 선택지 카탈로그: [`packs/node/design/catalog.md`](packs/node/design/catalog.md) (프레임워크 · 폴더 구조 · 검증 · 데이터 접근 · 로깅 · 테스트 도구 · TDD 범위). 기존 프로젝트는 현재 선택을 추정해 확인만 받는다.
 
 ---
 
