@@ -2,6 +2,12 @@
 
 프로젝트는 `.harness/core/harness update` · Dependabot 업데이트 PR 로 받을 때 이 파일의 변경을 본다. 자동 릴리스가 커밋 제목으로 만든다.
 
+## 0.8.0 — 2026-12-18
+
+### 기능
+
+- feat: Node · TypeScript 팩 추가 (harness init node) (#16)
+
 ## 0.7.0 — 2026-12-07
 
 ### 기능

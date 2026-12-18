@@ -72,7 +72,7 @@ DEFAULTS = {
     "git": {"force_push": "deny"},
     "secret_files": [
         r"\.(p8|p12|pem|key|cer|mobileprovision|jks|keystore)$",
-        r"(^|/)\.env(\.[\w.-]+)?$",
+        r"(^|/)\.env(?![\w.-]*\.(example|sample|template)$)(\.[\w.-]+)?$",
     ],
     "secret_value_allow": [],
     "protected": {
@@ -96,7 +96,7 @@ DEFAULTS = {
         ],
         "file_deny": [
             [r"(^|/)\.harness/core/", "공유 하네스(서브모듈)는 프로젝트에서 고치지 않는다 — 템플릿 레포에서 고친다"],
-            [r"(^|/)\.env(\.[\w.-]+)?$", "환경변수 · 비밀 설정은 고치지 않는다"],
+            [r"(^|/)\.env(?![\w.-]*\.(example|sample|template)$)(\.[\w.-]+)?$", "환경변수 · 비밀 설정은 고치지 않는다 (.env.example 같은 예시 파일은 된다)"],
             [r"\.(p8|p12|pem|cer|mobileprovision|jks|keystore)$", "인증서 · 키 파일은 다루지 않는다"],
             [r"(^|/)\.git/", ".git 내부는 직접 고치지 않는다"],
         ],
